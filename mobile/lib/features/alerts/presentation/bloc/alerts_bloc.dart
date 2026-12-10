@@ -4,8 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:feedback_app/core/errors/exceptions.dart';
 import 'package:feedback_app/features/alerts/data/datasources/notification_remote_data_source.dart';
 
-/// The citizen's notification inbox — persistent rows created by consumed
-/// RabbitMQ events, with unread tracking and mark-read.
+/// The citizen's notification inbox — persistent rows written by the
+/// notification service, with unread tracking and mark-read.
 sealed class AlertsEvent extends Equatable {
   const AlertsEvent();
 

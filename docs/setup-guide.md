@@ -16,7 +16,7 @@ Fresh machine → running stack in ~10 minutes.
 
 ```bash
 docker compose up -d --build          # mysql + gateway + 4 services + email + react-admin
-scripts/e2e.sh localhost:8080         # 27 guarantees → all pass
+scripts/e2e.sh localhost:8080         # 25 guarantees → all pass
 open http://localhost:4173            # React admin
 ```
 

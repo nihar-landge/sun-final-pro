@@ -26,15 +26,13 @@ export const options = {
 
 const GW = __ENV.GW || 'http://localhost:8080';
 
-// The virtual user logs in once (dev-echo OTP) then polls live results,
-// mimicking the read-heavy traffic of an open poll.
+// The virtual user logs in once with the seeded dev account, then polls
+// live results, mimicking the read-heavy traffic of an open poll.
 export function setup() {
-  const otpRes = http.post(`${GW}/api/v1/auth/otp/send`,
-    JSON.stringify({ phone: '9876543210' }),
-    { headers: { 'Content-Type': 'application/json' } });
-  const otp = otpRes.json('data.devOtp');
-  const login = http.post(`${GW}/api/v1/auth/otp/verify`,
-    JSON.stringify({ phone: '9876543210', code: otp }),
+  const email = __ENV.EMAIL || 'admin@civicpulse.in';
+  const password = __ENV.PASSWORD || 'Admin@123';
+  const login = http.post(`${GW}/api/v1/auth/login`,
+    JSON.stringify({ email, password }),
     { headers: { 'Content-Type': 'application/json' } });
   return { token: login.json('data.accessToken') };
 }

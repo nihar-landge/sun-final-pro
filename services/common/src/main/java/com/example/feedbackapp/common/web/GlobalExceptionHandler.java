@@ -37,9 +37,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ServiceException.class)
     public ResponseEntity<ApiResponse<Void>> handleService(ServiceException ex) {
         HttpStatus status = switch (ex.errorCode()) {
-            case UNAUTHORIZED, OTP_INVALID -> HttpStatus.UNAUTHORIZED;
+            case UNAUTHORIZED -> HttpStatus.UNAUTHORIZED;
             case FORBIDDEN -> HttpStatus.FORBIDDEN;
-            case OTP_RATE_LIMITED -> HttpStatus.TOO_MANY_REQUESTS;
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
             case CONFLICT, ALREADY_VOTED -> HttpStatus.CONFLICT;
             case VALIDATION_FAILED -> HttpStatus.BAD_REQUEST;

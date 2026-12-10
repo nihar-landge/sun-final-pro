@@ -18,9 +18,9 @@ civicpulse/
 │                             #   polls, users, audit — Vitest + RTL
 ├── infra/                    # mysql/init (4 DBs + grants), monitoring/ (prometheus, grafana)
 ├── k8s/base/                 # namespace, configmap, secret, 6 deployments (+HPA), services
-├── scripts/                  # e2e.sh (27 checks), run-local.sh, load/vote.js (k6)
+├── scripts/                  # e2e.sh (25 checks), run-local.sh, load/vote.js (k6)
 ├── .github/workflows/        # ci.yml (4 jobs), e2e.yml (compose + suite)
-└── docs/                     # architecture, database-schema, devops, setup-guide,
+└── docs/                     # architecture, database-schema, api/, devops, setup-guide,
                               #   features/, advanced/ (handoff + plan)
 ```
 

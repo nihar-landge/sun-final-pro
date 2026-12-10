@@ -17,5 +17,5 @@ data:
   FEEDBACK_SERVICE_URL: "http://feedback-service.feedbackapp.svc.cluster.local:8083"
   NOTIFICATION_SERVICE_URL: "http://notification-service.feedbackapp.svc.cluster.local:8084"
   NOTIFICATION_URL: "http://notification-service.feedbackapp.svc.cluster.local:8084"
-  EMAIL_URL: "http://email-service.feedbackapp.svc.cluster.local:8090"
+  EMAIL_SERVICE_URL: "http://email-service.feedbackapp.svc.cluster.local:8090"
   UPLOAD_DIR: "/app/uploads"

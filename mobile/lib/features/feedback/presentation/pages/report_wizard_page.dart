@@ -143,7 +143,7 @@ class _ReportWizardPageState extends State<ReportWizardPage> {
   }
 
   /// The differentiating step: check for similar reports nearby before
-  /// submitting, using the PostGIS near-me query (~300 m, same category).
+  /// submitting, using the near-me query (~300 m, same category).
   Future<void> _checkSimilar() async {
     if (_lat == null || _lng == null) return;
     try {

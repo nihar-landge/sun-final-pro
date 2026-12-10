@@ -59,8 +59,8 @@ admin/email dev servers — the containers already bundle them).
 # 1. Full stack: MySQL + gateway + 4 services + email + React admin
 docker compose up -d --build
 
-# 2. Wait for the gateway, then run the 27-check guarantee suite
-scripts/e2e.sh localhost:8080          # → E2E: 27 passed, 0 failed
+# 2. Wait for the gateway, then run the 25-check guarantee suite
+scripts/e2e.sh localhost:8080          # → E2E: 25 passed, 0 failed
 
 # 3. Admin dashboard
 open http://localhost:4173             # admin@civicpulse.in / Admin@123
@@ -89,9 +89,9 @@ the compose MySQL (port 3307).
 | `docker-compose.yml` | Full local stack — MySQL + 6 services + nginx-served admin |
 | `infra/` | MySQL init script, Prometheus/Grafana config |
 | `k8s/` | Kubernetes manifests (namespace, configmap, secret, deployments incl. HPA on the gateway) |
-| `.github/workflows/` | `ci.yml` (4 test/build jobs) · `e2e.yml` (compose stack + 27-check suite) |
-| `docs/` | Architecture, database schema, DevOps, setup guide, feature notes |
-| `scripts/` | `e2e.sh` (27 guarantees), `run-local.sh`, k6 load test |
+| `.github/workflows/` | `ci.yml` (4 test/build jobs) · `e2e.yml` (compose stack + 25-check suite) |
+| `docs/` | Architecture, database schema, API specs, DevOps, setup guide, feature notes |
+| `scripts/` | `e2e.sh` (25 guarantees), `run-local.sh`, k6 load test |
 
 ## Features
 
@@ -104,15 +104,15 @@ the compose MySQL (port 3307).
   at `/uploads/**`, near-me radius query (`ST_Distance_Sphere`), upvotes and
   comments with composite-PK uniqueness, similar-report check in the wizard.
 - **Triage** — admin status workflow (OPEN → IN_PROGRESS → RESOLVED) with
-  allowed-transition validation, assignment, public/internal notes, hiding,
-  and a full audit trail.
+  allowed-transition validation, assignment, public/internal notes and a full
+  audit trail.
 - **Notifications** — in-app inbox (unread count, mark read) owned by
   notification-service; report-status emails via the Express service
   (dev mode logs them; SMTP via env).
 - **Citizen app extras** — OSM issue map + mini-map, community impact stats,
   dark mode, English / हिन्दी / मराठी.
 - **Quality gates** — `mvn verify` (unit + Testcontainers MySQL), Flutter
-  analyze/test, Vitest + build, supertest, and the 27-check E2E suite.
+  analyze/test, Vitest + build, supertest, and the 25-check E2E suite.
 
 ## Dev credentials (dev only)
 
@@ -130,6 +130,7 @@ environment. See [docs/devops.md](docs/devops.md) for the security boundary.
 
 - [docs/architecture.md](docs/architecture.md) — diagram, request flows, failure tolerance
 - [docs/database-schema.md](docs/database-schema.md) — every table, real DDL, relationships
+- [docs/api/](docs/api/) — per-service OpenAPI specs (auth, feedback, polls)
 - [docs/devops.md](docs/devops.md) — Docker, CI/CD, Kubernetes, monitoring
 - [docs/setup-guide.md](docs/setup-guide.md) — fresh-machine walkthrough
 - [docs/features/](docs/features/) — per-feature notes

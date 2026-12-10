@@ -109,7 +109,7 @@ services:
       JAVA_TOOL_OPTIONS: -Dnetworkaddress.cache.ttl=10
       DB_HOST: mysql
       DB_PORT: "3306"
-      EMAIL_URL: http://email-service:8090
+      EMAIL_SERVICE_URL: http://email-service:8090
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8084/actuator/health"]
       interval: 5s

@@ -17,7 +17,7 @@ public interface FeedbackRepository extends JpaRepository<Feedback, Long>, JpaSp
     @Query("UPDATE Feedback f SET f.upvotes = f.upvotes + 1 WHERE f.id = :id")
     void incrementUpvotes(@Param("id") Long id);
 
-    /** MySQL spatial radius query — uses the SPATIAL index on location. */
+    /** MySQL spatial radius query using ST_Distance_Sphere (great-circle metres). */
     @Query(value = """
             SELECT f.id, f.title, f.category, f.status, f.upvotes, f.created_at,
                    ST_Distance_Sphere(f.location, ST_SRID(Point(:lng, :lat), 4326)) AS distance_meters,

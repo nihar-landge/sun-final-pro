@@ -1,8 +1,11 @@
 # Mobile — Citizen App (Flutter)
 
-The phone/web app citizens use: OTP login, vote on live polls with real-time
-results, report city issues with their GPS location, upvote and comment.
-Runs on Android, iOS, and Chrome (`flutter run -d chrome`).
+The phone/web app citizens use: email + password sign-in, vote on polls,
+report city issues with GPS location and photos, upvote and comment, follow
+resolutions in the inbox. Runs on Android, iOS and Chrome.
+
+Push notifications are intentionally not part of the final architecture — the
+notification surface is the in-app inbox plus report-status emails.
 
 ## Dependencies and why
 
@@ -12,8 +15,11 @@ Runs on Android, iOS, and Chrome (`flutter run -d chrome`).
 | `equatable` | Value equality for bloc states/entities |
 | `http` | REST calls (wrapped by `ApiClient`) |
 | `flutter_secure_storage` | JWT persistence — Keychain/Keystore, survives restarts |
-| `geolocator` | "Use my location" in the feedback form |
-| `stomp_dart_client` | WebSocket/STOMP subscription for live poll results |
+| `geolocator` | "Use my location" in the report wizard and the nearby map |
+| `flutter_map` + `latlong2` | OpenStreetMap issue map and mini-map |
+| `shared_preferences` | Theme and language preferences |
+| `image_picker` | Attach photos to a report (camera or gallery) |
+| `intl` / `flutter_localizations` | English / हिन्दी / मराठी UI |
 
 ## The architecture — Clean Architecture, one feature at a time
 
@@ -25,7 +31,7 @@ lib/
     ├── domain/                  The CORE — pure Dart, no Flutter imports
     │   ├── entities/            Business objects (User, Poll, FeedbackItem)
     │   ├── repositories/        Abstract interfaces the outside world must fulfil
-    │   └── usecases/            One class per user action (SendOtp, CastVote, …)
+    │   └── usecases/            One class per user action (Login, CastVote, …)
     ├── data/                    IMPLEMENTS the domain interfaces
     │   ├── models/              JSON ⇄ entity mapping (fromJson/toJson)
     │   ├── datasources/         Actual HTTP calls (via core ApiClient)
@@ -33,7 +39,7 @@ lib/
     │                            converts exceptions → Failures
     └── presentation/            Widgets + state
         ├── bloc/                Events in → States out; calls usecases
-        └── pages/               Screens (login, poll detail, submit form, …)
+        └── pages/               Screens (login, poll detail, report wizard, …)
 ```
 
 **The dependency rule:** `presentation → domain ← data`. The domain layer
@@ -62,35 +68,38 @@ subclasses, blocs catch `Failure` and emit failure states the pages render.
 | File | What it does |
 |---|---|
 | `constants/api_constants.dart` | Base URL of the gateway. Default `http://10.0.2.2:8080/api/v1` (Android emulator); override with `--dart-define=API_BASE_URL=…` |
-| `network/api_client.dart` | All HTTP: attaches the stored Bearer token, **auto-refreshes once on 401 and retries**, unwraps the `ApiResponse` envelope, throws typed exceptions |
-| `network/token_store.dart` | Reads/writes the JWT pair in secure storage |
+| `network/api_client.dart` | All HTTP: attaches the stored Bearer token, unwraps the `ApiResponse` envelope, throws typed exceptions |
+| `network/token_store.dart` | Reads/writes the single 24h JWT in secure storage |
 | `errors/exceptions.dart` | Data-layer exceptions (Network/Server/Cache) |
 | `errors/failures.dart` | Domain-layer failures (sealed) — what blocs catch |
 | `themes/app_theme.dart` | Material 3 light/dark theme from one seed color |
 | `l10n/` | gen_l10n ARBs (English / हिन्दी / मराठी) → generated `AppLocalizations`; language persisted by `LocaleCubit` |
-| `utils/validators.dart` | Phone (10–15 digits), OTP (6 digits), name validation |
+| `utils/validators.dart` | Email, password and name validation for the auth form |
 
 ## Features
 
 ### auth
-Login page (phone) → OTP verification page (code + name for first login) →
-home. `AuthBloc` also restores the session on app start
-(`AuthSessionRequested` → stored token → `/me`) and handles logout (revokes
-the refresh token server-side, clears storage).
+Login page with a register toggle (email + password). `AuthBloc` restores the
+session on app start (`AuthSessionRequested` → stored token → `/auth/me`) and
+handles logout (clears secure storage).
 
 ### polls
 List page (status chips, VOTED chip, pull-to-refresh) and detail page
-(RadioGroup selection → vote → animated result bars; LIVE badge; STOMP
-subscription in `_connectLive` pushes `PollLiveUpdate` events so bars move
-without refresh). Bloc states always carry the latest list snapshot so
-voting or an error never blanks the list.
+(option selection → vote → result bars). Open polls refresh results from the
+REST results endpoint every 5 seconds — no WebSocket. Bloc states always carry
+the latest list snapshot so voting or an error never blanks the list.
 
 ### feedback
-List page (category icons, status chips, upvote buttons, status filter
-chips) and submit page (category dropdown, title/description, "Use my
-current location" via geolocator with manual lat/lng fallback — permission
-denials degrade gracefully). Comment/detail UI is a natural next addition;
-the API layer already supports it.
+List and detail pages (status, upvotes, progress timeline, comments, comment
+composer), plus the report wizard: category → description → photos → location
+(`geolocator` with manual lat/lng fallback) → similar-report check → submit.
+The nearby-issues map uses OpenStreetMap tiles via `flutter_map`.
+
+### alerts
+In-app notification inbox with unread count and mark-read actions.
+
+### profile
+Theme mode, language (English / हिन्दी / मराठी) and an about page.
 
 ## Running
 
@@ -113,9 +122,9 @@ Device networking cheat sheet:
 
 ## Tests
 
-- `test/validators_test.dart` — phone/OTP validation rules.
-- Blocs and models are structured for easy test coverage
-  (pure constructors + injected repositories).
+- `test/validators_test.dart` — email/password/name validation rules.
+- `test/alerts_bloc_test.dart` — inbox error mapping to failure states.
+- `test/nav_labels_test.dart` — navigation labels for all three locales.
 
 ## Adding a new feature (checklist)
 

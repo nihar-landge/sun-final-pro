@@ -44,7 +44,7 @@ Operational notes learned the hard way (all fixed in the tree):
 checkout → build service jars (mvnw package, skip tests)
         → docker compose up -d --build
         → wait for gateway /actuator/health (300 s budget)
-        → scripts/e2e.sh localhost:8080     # 27 guarantees
+        → scripts/e2e.sh localhost:8080     # 25 guarantees
         → compose logs dumped on failure
 ```
 
@@ -102,7 +102,7 @@ secrets.
 
 - `scripts/run-local.sh` — boots the five jars (host-run, `DB_PORT=3307`)
   against the compose MySQL; `stop` kills them.
-- `scripts/e2e.sh <gateway>` — the 27-guarantee suite: auth (register/dup
+- `scripts/e2e.sh <gateway>` — the 25-guarantee suite: auth (register/dup
   409/bad-token 401), one-person-one-vote (first 200, second 409),
   feedback workflow + spatial + audit, multipart photos (upload → served →
   oversized 400), notification inbox + analytics + role guards.

@@ -13,8 +13,8 @@ import 'package:feedback_app/features/feedback/presentation/pages/feedback_detai
 import 'package:feedback_app/l10n/gen/app_localizations.dart';
 import 'package:feedback_app/shared/widgets/states.dart';
 
-/// Nearby-issues map: PostGIS near-me results plotted as status-colored
-/// markers on OpenStreetMap, with category filter and a preview sheet.
+/// Nearby-issues map: near-me results plotted as status-colored markers
+/// on OpenStreetMap, with category filter and a preview sheet.
 class NearbyIssuesMapPage extends StatefulWidget {
   const NearbyIssuesMapPage({super.key});
 

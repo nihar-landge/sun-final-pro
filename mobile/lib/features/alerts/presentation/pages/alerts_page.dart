@@ -8,8 +8,8 @@ import 'package:feedback_app/features/feedback/presentation/pages/feedback_detai
 import 'package:feedback_app/features/polls/presentation/pages/poll_detail_page.dart';
 import 'package:feedback_app/shared/widgets/states.dart';
 
-/// Alerts — the citizen's persistent inbox. Rows are created by consumed
-/// RabbitMQ events; tapping marks read and deep-links into the target.
+/// Alerts — the citizen's persistent inbox. Rows are written by the
+/// notification service; tapping marks read and deep-links into the target.
 class AlertsPage extends StatefulWidget {
   const AlertsPage({super.key});
 

@@ -1,15 +1,25 @@
 openapi: 3.0.3
 info:
   title: Poll Service API
-  version: 0.1.0
+  version: 1.0.0
   description: >
-    Poll creation (admin), one-person-one-vote participation and live results.
-    All business endpoints expect the gateway's X-User-* headers; when called
-    through the gateway they require a Bearer JWT.
+    Poll creation (admin), one-person-one-vote participation and results.
+    A poll's status is derived from its time window (SCHEDULED, ACTIVE,
+    CLOSED). Uniqueness is enforced by the poll_participation composite
+    primary key, not application code. All responses use the ApiResponse
+    envelope {success, data, message, timestamp}.
 servers:
-  - url: http://localhost:8082
+  - url: http://localhost:8080/api/v1
+    description: Through the API gateway (JWT validated at the edge)
+  - url: http://localhost:8082/api/v1
+    description: Direct to poll-service
+
+tags:
+  - name: Polls
+  - name: Analytics
+
 paths:
-  /api/v1/polls:
+  /polls:
     get:
       tags: [Polls]
       summary: List polls
@@ -17,8 +27,10 @@ paths:
       parameters:
         - in: query
           name: status
-          schema: { type: string, enum: [active, closed, scheduled, all] }
-          description: Defaults to active
+          schema:
+            type: string
+            enum: [active, closed, scheduled, all]
+            default: active
       responses:
         '200': { description: Poll summaries }
     post:
@@ -34,41 +46,57 @@ paths:
               required: [title, startTime, endTime, options]
               properties:
                 title: { type: string, maxLength: 200 }
-                description: { type: string }
+                description: { type: string, maxLength: 5000 }
                 startTime: { type: string, format: date-time }
                 endTime: { type: string, format: date-time }
                 isAnonymous: { type: boolean, default: false }
                 options:
                   type: array
                   minItems: 2
-                  items: { type: string }
+                  items: { type: string, maxLength: 200 }
       responses:
         '201': { description: Poll created }
-        '401': { description: Not admin }
-        '409': { description: Invalid window or option list }
-  /api/v1/polls/{id}:
+        '403': { description: Admins only }
+        '409': { description: Invalid time window or option list }
+
+  /polls/{id}:
     get:
       tags: [Polls]
-      summary: Poll details with live results
+      summary: Poll details with results (hasVoted reflects the caller)
       security: [{ bearerAuth: [] }]
-      parameters: [{ in: path, name: id, required: true, schema: { type: integer } }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
       responses:
-        '200': { description: Poll with results }
+        '200':
+          description: Poll with options, vote counts and percentages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PollEnvelope'
         '404': { description: Unknown poll }
-  /api/v1/polls/{id}/results:
+
+  /polls/{id}/results:
     get:
       tags: [Polls]
-      summary: Live results (short-TTL Redis cached)
+      summary: Results for a poll (same payload as the detail endpoint)
       security: [{ bearerAuth: [] }]
-      parameters: [{ in: path, name: id, required: true, schema: { type: integer } }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
       responses:
-        '200': { description: Results }
-  /api/v1/polls/{id}/vote:
+        '200':
+          description: Poll results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PollEnvelope'
+
+  /polls/{id}/vote:
     post:
       tags: [Polls]
       summary: Cast a vote (one per citizen per poll)
       security: [{ bearerAuth: [] }]
-      parameters: [{ in: path, name: id, required: true, schema: { type: integer } }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
       requestBody:
         required: true
         content:
@@ -77,23 +105,65 @@ paths:
               type: object
               required: [optionId]
               properties:
-                optionId: { type: integer }
+                optionId: { type: integer, format: int64 }
       responses:
         '200': { description: Vote recorded; returns updated results }
         '404': { description: Unknown poll or option }
         '409': { description: Already voted, or poll not open }
-  /api/v1/polls/{id}/close:
+
+  /polls/{id}/close:
     post:
       tags: [Polls]
       summary: Close a poll early (admin)
       security: [{ bearerAuth: [] }]
-      parameters: [{ in: path, name: id, required: true, schema: { type: integer } }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
       responses:
         '200': { description: Poll closed }
-        '401': { description: Not admin }
+        '403': { description: Admins only }
+        '409': { description: Poll is not active }
+
+  /polls/analytics/summary:
+    get:
+      tags: [Analytics]
+      summary: Participation analytics for the admin dashboard (admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Poll count, active count, votes, top poll }
+        '403': { description: Admins only }
+
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+
+  schemas:
+    PollEnvelope:
+      type: object
+      properties:
+        success: { type: boolean }
+        data:
+          type: object
+          properties:
+            id: { type: integer, format: int64 }
+            title: { type: string }
+            description: { type: string }
+            status: { type: string, enum: [SCHEDULED, ACTIVE, CLOSED] }
+            anonymous: { type: boolean }
+            startTime: { type: string, format: date-time }
+            endTime: { type: string, format: date-time }
+            totalVotes: { type: integer }
+            hasVoted: { type: boolean }
+            results:
+              type: array
+              items:
+                type: object
+                properties:
+                  optionId: { type: integer, format: int64 }
+                  text: { type: string }
+                  votes: { type: integer }
+                  percentage: { type: number, format: double }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }

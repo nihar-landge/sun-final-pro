@@ -26,4 +26,4 @@ data:
   FEEDBACK_SERVICE_URL: "http://{{ $fullname }}-feedback-service:8083"
   NOTIFICATION_SERVICE_URL: "http://{{ $fullname }}-notification-service:8084"
   NOTIFICATION_URL: "http://{{ $fullname }}-notification-service:8084"
-  EMAIL_URL: "http://{{ $fullname }}-email-service:8090"
+  EMAIL_SERVICE_URL: "http://{{ $fullname }}-email-service:8090"

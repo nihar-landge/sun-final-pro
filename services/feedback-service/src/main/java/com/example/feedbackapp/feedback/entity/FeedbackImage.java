@@ -10,7 +10,7 @@ import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
 
-/** One photo attached to a report. Bytes live in MinIO; we store the key. */
+/** One photo attached to a report. Bytes live on local disk; we store the relative path. */
 @Entity
 @Table(name = "feedback_images")
 public class FeedbackImage {

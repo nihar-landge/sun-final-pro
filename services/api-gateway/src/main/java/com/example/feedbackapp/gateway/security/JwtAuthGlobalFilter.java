@@ -29,8 +29,8 @@ import java.util.Optional;
  * identity to downstream services via trusted X-User-* headers (any
  * client-supplied X-User-* header is stripped first).
  *
- * Public: register/login, the community-stats teaser, WebSocket upgrades
- * and actuator.
+ * Public: register/login, the community-stats teaser, uploaded photos and
+ * actuator.
  */
 @Component
 public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
@@ -41,7 +41,6 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
             "/api/v1/auth/login",
             "/api/v1/feedback/community-stats",
             "/uploads/**",
-            "/ws/**",
             "/actuator/**");
 
     private static final String BEARER_PREFIX = "Bearer ";

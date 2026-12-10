@@ -22,8 +22,8 @@ public class EmailClient {
     private final RestClient restClient;
     private final String serviceKey;
 
-    public EmailClient(@Value("${email.url:http://localhost:8090}") String baseUrl,
-                       @Value("${email-service.service-key:dev-service-key}") String serviceKey) {
+    public EmailClient(@Value("${app.email-service.base-url:http://localhost:8090}") String baseUrl,
+                       @Value("${app.email-service.service-key:dev-service-key}") String serviceKey) {
         this.serviceKey = serviceKey;
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)

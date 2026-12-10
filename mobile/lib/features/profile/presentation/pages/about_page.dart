@@ -79,8 +79,8 @@ class AboutPage extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final tech in const [
-                'Flutter', 'Spring Boot', 'PostgreSQL + PostGIS', 'Redis',
-                'RabbitMQ', 'Kubernetes', 'Firebase FCM', 'Docker',
+                'Flutter', 'Dart', 'Spring Boot', 'MySQL',
+                'Node.js + Express', 'Docker', 'Kubernetes',
               ])
                 Chip(label: Text(tech, style: const TextStyle(fontSize: 12))),
             ],

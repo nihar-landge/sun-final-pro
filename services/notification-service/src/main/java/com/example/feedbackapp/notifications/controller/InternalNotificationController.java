@@ -30,7 +30,7 @@ public class InternalNotificationController {
     private final String serviceKey;
 
     public InternalNotificationController(NotificationService notificationService,
-                                          @Value("${internal.service-key:dev-service-key}") String serviceKey) {
+                                          @Value("${app.internal.service-key:dev-service-key}") String serviceKey) {
         this.notificationService = notificationService;
         this.serviceKey = serviceKey;
     }

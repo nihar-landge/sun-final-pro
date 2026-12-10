@@ -1,28 +1,28 @@
 openapi: 3.0.3
 info:
   title: Feedback Service API
-  version: 0.1.0
+  version: 1.0.0
   description: >
-    Geo-tagged civic feedback with community upvotes, comments and an audited
-    admin status workflow. PostGIS powers the near-me radius query.
+    Geo-tagged civic reports stored in MySQL (POINT, SRID 4326) with community
+    upvotes, comments, photo uploads and an audited admin triage workflow.
+    The near-me radius uses ST_Distance_Sphere. All responses use the
+    ApiResponse envelope {success, data, message, timestamp}.
 servers:
-  - url: http://localhost:8083
+  - url: http://localhost:8080/api/v1
+    description: Through the API gateway (JWT validated at the edge)
+  - url: http://localhost:8083/api/v1
+    description: Direct to feedback-service
+
+tags:
+  - name: Feedback
+  - name: Triage
+  - name: Analytics
+
 paths:
-  /api/v1/feedback:
-    get:
-      tags: [Feedback]
-      summary: List feedback (paged)
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - { in: query, name: category, schema: { type: string, enum: [ROADS, WATER, ELECTRICITY, SANITATION, TRANSPORT, OTHER] } }
-        - { in: query, name: status, schema: { type: string, enum: [OPEN, IN_REVIEW, RESOLVED] } }
-        - { in: query, name: page, schema: { type: integer, default: 0 } }
-        - { in: query, name: size, schema: { type: integer, default: 20 } }
-      responses:
-        '200': { description: Page of feedback summaries }
+  /feedback:
     post:
       tags: [Feedback]
-      summary: Submit feedback (optionally geo-tagged)
+      summary: Submit a report (optionally geo-tagged)
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -34,48 +34,143 @@ paths:
               properties:
                 title: { type: string, maxLength: 200 }
                 description: { type: string, maxLength: 5000 }
-                category: { type: string, enum: [ROADS, WATER, ELECTRICITY, SANITATION, TRANSPORT, OTHER] }
+                category:
+                  $ref: '#/components/schemas/Category'
                 latitude: { type: number, format: double }
                 longitude: { type: number, format: double }
       responses:
-        '201': { description: Created (status OPEN) }
-  /api/v1/feedback/near-me:
+        '201': { description: Created with status OPEN }
+        '400': { description: Validation failed }
     get:
       tags: [Feedback]
-      summary: Feedback within a radius, nearest first (PostGIS ST_DWithin)
+      summary: List reports (paged, newest first)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: category
+          schema: { $ref: '#/components/schemas/Category' }
+        - in: query
+          name: status
+          schema: { $ref: '#/components/schemas/Status' }
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, default: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, default: 20 }
+        - in: query
+          name: includeHidden
+          schema: { type: boolean, default: false }
+          description: Staff only — include moderated (hidden) reports
+      responses:
+        '200': { description: Page of report summaries }
+
+  /feedback/mine:
+    get:
+      tags: [Feedback]
+      summary: The caller's own reports
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Report summaries (newest first) }
+
+  /feedback/near-me:
+    get:
+      tags: [Feedback]
+      summary: Reports within a radius, nearest first
       security: [{ bearerAuth: [] }]
       parameters:
         - { in: query, name: lat, required: true, schema: { type: number } }
         - { in: query, name: lng, required: true, schema: { type: number } }
         - { in: query, name: radiusKm, schema: { type: number, default: 5 } }
-        - { in: query, name: status, schema: { type: string } }
+        - { in: query, name: status, schema: { $ref: '#/components/schemas/Status' } }
       responses:
-        '200': { description: Nearby items with distanceMeters }
-  /api/v1/feedback/{id}:
+        '200': { description: Nearby reports with distance in meters }
+
+  /feedback/community-stats:
     get:
       tags: [Feedback]
-      summary: Detail with comments and status history
-      security: [{ bearerAuth: [] }]
-      parameters: [{ in: path, name: id, required: true, schema: { type: integer } }]
+      summary: Public community impact numbers (no user data)
+      security: []
       responses:
-        '200': { description: Feedback detail }
-        '404': { description: Unknown item }
-  /api/v1/feedback/{id}/upvote:
+        '200': { description: Totals, resolved count and resolution rate }
+
+  /feedback/{id}:
+    get:
+      tags: [Feedback]
+      summary: Report detail with images, comments and status history
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Report detail }
+        '404': { description: Unknown report }
+    patch:
+      tags: [Triage]
+      summary: Partial admin update — assignment, notes, hidden flag
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                newStatus: { $ref: '#/components/schemas/Status' }
+                assignedTo: { type: string, maxLength: 100 }
+                publicNote: { type: string, maxLength: 5000 }
+                internalNote: { type: string, maxLength: 5000 }
+                hidden: { type: boolean }
+      responses:
+        '200': { description: Updated report detail }
+        '403': { description: Admins only }
+
+  /feedback/{id}/photos:
     post:
       tags: [Feedback]
-      summary: Upvote (one per citizen)
+      summary: Upload one photo (multipart; author or staff)
       security: [{ bearerAuth: [] }]
-      parameters: [{ in: path, name: id, required: true, schema: { type: integer } }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201': { description: Photo attached }
+        '400': { description: Not an image or larger than 5 MB }
+        '403': { description: Not the author or staff }
+
+  /feedback/{id}/upvote:
+    post:
+      tags: [Feedback]
+      summary: Upvote a report (one per citizen)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
       responses:
         '200': { description: Upvoted }
         '409': { description: Already upvoted }
-  /api/v1/feedback/{id}/status:
+
+  /feedback/{id}/status:
     post:
-      tags: [Feedback]
+      tags: [Triage]
       summary: Transition status (admin; audited)
-      description: Allowed OPEN→IN_REVIEW→RESOLVED plus re-openings.
+      description: Allowed transitions OPEN→IN_PROGRESS→RESOLVED; re-openings are rejected.
       security: [{ bearerAuth: [] }]
-      parameters: [{ in: path, name: id, required: true, schema: { type: integer } }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
       requestBody:
         required: true
         content:
@@ -84,17 +179,36 @@ paths:
               type: object
               required: [newStatus]
               properties:
-                newStatus: { type: string, enum: [OPEN, IN_REVIEW, RESOLVED] }
+                newStatus: { $ref: '#/components/schemas/Status' }
       responses:
-        '200': { description: Updated detail with history }
-        '401': { description: Not admin }
+        '200': { description: Updated report detail }
+        '403': { description: Admins only }
         '409': { description: Illegal transition }
-  /api/v1/feedback/{id}/comments:
+    put:
+      tags: [Triage]
+      summary: PUT form of POST /feedback/{id}/status
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newStatus]
+              properties:
+                newStatus: { $ref: '#/components/schemas/Status' }
+      responses:
+        '200': { description: Updated report detail }
+
+  /feedback/{id}/comments:
     post:
       tags: [Feedback]
-      summary: Comment on feedback
+      summary: Comment on a report
       security: [{ bearerAuth: [] }]
-      parameters: [{ in: path, name: id, required: true, schema: { type: integer } }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
       requestBody:
         required: true
         content:
@@ -105,10 +219,51 @@ paths:
               properties:
                 text: { type: string, maxLength: 2000 }
       responses:
-        '201': { description: Updated detail including the new comment }
+        '201': { description: Updated report detail including the comment }
+
+  /feedback/admin/audit:
+    get:
+      tags: [Triage]
+      summary: Status-transition audit trail (admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: limit, schema: { type: integer, default: 100 } }
+      responses:
+        '200': { description: Audit entries (newest first) }
+        '403': { description: Admins only }
+
+  /feedback/admin/trend:
+    get:
+      tags: [Analytics]
+      summary: Daily submission counts for the last N days (admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: days, schema: { type: integer, default: 30 } }
+      responses:
+        '200': { description: Trend points }
+        '403': { description: Admins only }
+
+  /feedback/analytics/summary:
+    get:
+      tags: [Analytics]
+      summary: Dashboard KPIs — totals, by status/category, average resolution (admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Analytics summary }
+        '403': { description: Admins only }
+
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+
+  schemas:
+    Category:
+      type: string
+      enum: [ROADS, WATER, ELECTRICITY, SANITATION, TRANSPORT, OTHER]
+
+    Status:
+      type: string
+      enum: [OPEN, IN_PROGRESS, RESOLVED]
